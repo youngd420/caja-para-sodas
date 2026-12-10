@@ -3,12 +3,26 @@
 Sistema de punto de venta para sodas y comercios pequeños: vender, inventario, caja diaria y reportes.
 Cada negocio tiene su propia cuenta y sus datos quedan en la nube (Supabase). El dueño ve los reportes desde su celular.
 
+## Funciona sin internet
+
+- Internet solo se necesita **la primera vez** que se entra en cada aparato (el día de la instalación). La sesión queda guardada.
+- Sin red se puede abrir caja, vender, cobrar, anular, registrar gastos, ajustar existencias y cerrar caja.
+- Todo se guarda primero en el aparato y entra a una cola. Cuando vuelve la conexión se envía solo, en orden.
+  Cada operación lleva un identificador único: si se corta la red a medio envío y se reenvía, no se duplica.
+- El indicador de arriba dice el estado: **En línea · al día**, **Sin internet · 5 por enviar**, **Enviando…**.
+- La app queda guardada en el aparato (service worker), así que abre aunque no haya internet. En la tablet o celular se puede instalar como aplicación desde el menú del navegador ("Agregar a pantalla principal" o "Instalar").
+- Cada aparato tiene un código de dos letras y numera sus tiquetes (`K7-0001`, `K7-0002`…), así dos cajas sin red nunca repiten número.
+- Necesitan internet solo las tareas del dueño: crear productos, cambiar precios, agregar cajeros y cambiar el nombre del negocio.
+- Si el servidor rechaza alguna operación (por ejemplo, un cajero anulando una venta de una caja ya cerrada), aparece en **Ajustes** con el motivo.
+- Antes de cerrar sesión hay que esperar a que no quede nada por enviar; la app no deja salir si hay operaciones pendientes.
+
 ## Qué hay en esta carpeta
 
 | Archivo | Para qué sirve |
 | --- | --- |
 | `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y las funciones (vender, anular, cerrar caja). |
 | `web/index.html`, `web/style.css`, `web/app.js` | La app. No necesita compilarse. |
+| `web/sw.js`, `web/manifest.json`, `web/icon.svg` | Hacen que la app abra sin internet y se pueda instalar. Al publicar cambios, suba el número de `VERSION` en `sw.js`. |
 | `web/config.js` | Dirección y clave pública de su proyecto de Supabase. |
 | `servidor-local.ps1` | Abre la app en `http://localhost:8080` para probarla en su computadora. |
 
@@ -73,8 +87,10 @@ Estas reglas las aplica la base de datos, no solo la pantalla: un cajero no pued
 ## Cómo está hecha la seguridad
 
 - Cada tabla tiene reglas por fila: un usuario solo ve los datos de los negocios a los que pertenece.
-- Las ventas se registran con la función `registrar_venta`, que toma los precios de la base de datos (no del navegador), rebaja el inventario y numera el tiquete en un solo paso. Si algo falla, no se guarda nada.
-- Solo puede haber una caja abierta por negocio.
+- Turnos, ventas, anulaciones, gastos, cierres y ajustes solo entran por la función `sincronizar`, que revisa el rol de quien envía y aplica cada operación por separado: si una falla, las demás se guardan igual.
+- Las ventas guardan el precio que se cobró en el momento, aunque el dueño lo cambie después.
+- Si una venta hecha sin red deja el inventario en negativo en la nube, se registra igual (la venta ya ocurrió) y la existencia queda en 0.
+- Cada aparato es una caja. El nombre de la caja se cambia en Ajustes cuando está cerrada.
 
 ## Pendiente para el plan Completo
 

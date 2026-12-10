@@ -27,6 +27,13 @@ label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
 .demo-banner{background:var(--yel);color:#2b1a12;padding:8px 16px;font-size:14px;text-align:center}
 header{background:var(--red);color:#fff;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 header small{display:block;opacity:.9;font-size:14px}
+.sync{display:flex;align-items:center;gap:8px;background:#ffffff26;color:#fff;border-radius:999px;font-size:14px;min-height:36px;padding:0 14px;margin-left:auto}
+.sync i{width:10px;height:10px;border-radius:50%;background:#7dffb0;flex:none}
+.sync.off{background:#2b1a12;color:#fff}.sync.off i{background:#ff8f7f}
+.sync.busy i{background:var(--yel);animation:pulso 1s infinite alternate}
+.sync.warn{background:var(--yel);color:#2b1a12}.sync.warn i{background:#2b1a12}
+@keyframes pulso{to{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.sync.busy i{animation:none}}
 nav{display:flex;gap:6px;flex-wrap:wrap}
 nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;min-height:44px;display:flex;align-items:center}
 nav a[aria-current]{background:#fff;color:var(--red)}

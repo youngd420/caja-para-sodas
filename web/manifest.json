@@ -1,0 +1,14 @@
+{
+  "name": "Caja para sodas",
+  "short_name": "Caja",
+  "description": "Punto de venta para sodas y comercios pequeños. Funciona sin internet.",
+  "start_url": "./#vender",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d93a24",
+  "lang": "es-CR",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

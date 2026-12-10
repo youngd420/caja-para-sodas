@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#d93a24">
 <title>Caja para sodas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -12,12 +15,12 @@
 <body>
 <div id="demo-banner" class="demo-banner" hidden>Modo demostración: datos de ejemplo guardados solo en este navegador. <button id="demo-reset" class="link">Reiniciar datos</button></div>
 
-<!-- Inicio de sesión -->
+<!-- Inicio de sesión (solo la primera vez, con internet) -->
 <section id="s-auth" class="screen center" hidden>
   <form id="auth-form" class="card narrow">
     <h1 id="app-name">Caja para sodas</h1>
-    <p class="note">Entre con su correo. Si es la primera vez, cree su cuenta.</p>
-    <div class="seg" role="tablist"><button type="button" id="t-login" aria-pressed="true">Entrar</button><button type="button" id="t-signup" aria-pressed="false">Crear cuenta</button></div>
+    <p class="note">Entre con su correo. Solo se necesita internet la primera vez; después la caja funciona aunque se vaya la red.</p>
+    <div class="seg"><button type="button" id="t-login" aria-pressed="true">Entrar</button><button type="button" id="t-signup" aria-pressed="false">Crear cuenta</button></div>
     <label for="a-email">Correo</label><input id="a-email" type="email" autocomplete="email" required>
     <label for="a-pass">Contraseña</label><input id="a-pass" type="password" autocomplete="current-password" minlength="6" required>
     <p class="msg" id="a-msg" role="alert"></p>
@@ -25,14 +28,15 @@
   </form>
 </section>
 
-<!-- Crear negocio -->
+<!-- Registrar negocio -->
 <section id="s-onboard" class="screen center" hidden>
   <form id="ob-form" class="card narrow">
     <h1>Registre su negocio</h1>
     <p class="note">Si usted es el dueño, escriba el nombre del negocio. Si es cajero, pídale al dueño que lo agregue con este correo: <b id="ob-email"></b></p>
     <label for="ob-name">Nombre del negocio</label><input id="ob-name" required placeholder="Ej. Soda La Esquina">
     <p class="msg" id="ob-msg" role="alert"></p>
-    <div class="row"><button type="button" id="ob-out">Salir</button><button class="pri" type="submit" style="flex:2">Crear negocio</button></div>
+    <div class="row"><button type="button" id="ob-retry">Ya me agregaron</button><button class="pri" type="submit" style="flex:2">Crear negocio</button></div>
+    <button type="button" id="ob-out" class="link" style="margin-top:12px">Salir</button>
   </form>
 </section>
 
@@ -40,15 +44,16 @@
 <section id="s-app" class="screen" hidden>
 <header>
   <div><h1 id="biz"></h1><small id="who"></small></div>
+  <button id="sync" class="sync" title="Estado de la conexión"><i></i><span id="sync-t">En línea</span></button>
   <nav id="nav">
-    <a href="#vender">Vender</a><a href="#inventario">Inventario</a><a href="#caja">Caja</a><a href="#reportes">Reportes</a><a href="#ajustes" data-owner>Ajustes</a>
+    <a href="#vender">Vender</a><a href="#inventario">Inventario</a><a href="#caja">Caja</a><a href="#reportes">Reportes</a><a href="#ajustes">Ajustes</a>
   </nav>
 </header>
 <main>
 <section class="view" id="v-vender">
   <div id="closed" class="card narrow" hidden>
     <h2>La caja está cerrada</h2>
-    <p class="note">Ábrala con el dinero en sencillo con el que empieza el día.</p>
+    <p class="note">Ábrala con el dinero en sencillo con el que empieza. Funciona aunque no haya internet.</p>
     <label for="op-amt">Fondo de apertura (₡)</label><input id="op-amt" type="number" min="0" step="500" value="25000">
     <button class="pri wide" id="op-go" style="margin-top:12px">Abrir caja</button>
   </div>
@@ -78,6 +83,7 @@
   <div class="scroll"><table class="stack"><thead><tr><th>Producto</th><th>Categoría</th><th class="r">Precio</th><th>Existencia</th><th>Estado</th><th data-owner>Ajustar</th></tr></thead><tbody id="inv"></tbody></table></div>
   <form id="addf" class="card" style="margin-top:24px" data-owner>
     <h2 id="pf-title">Agregar producto</h2>
+    <p class="note">Crear productos y cambiar precios necesita internet.</p>
     <input type="hidden" id="pf-id">
     <div class="two">
       <div><label for="fn">Nombre</label><input id="fn" required placeholder="Ej. Chifrijo"></div>
@@ -86,7 +92,7 @@
       <div class="row"><div><label for="fs">Existencia</label><input id="fs" type="number" min="0" value="20"></div><div><label for="fm">Mínimo</label><input id="fm" type="number" min="0" value="5"></div></div>
     </div>
     <p class="msg" id="pf-msg" role="alert"></p>
-    <div class="row" style="margin-top:8px"><button type="button" id="pf-cancel" hidden>Cancelar</button><button class="pri" type="submit" id="pf-go">Guardar producto</button></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="pf-cancel" hidden>Cancelar</button><button type="button" id="pf-del" hidden>Quitar del menú</button><button class="pri" type="submit" id="pf-go">Guardar producto</button></div>
   </form>
 </section>
 
@@ -94,7 +100,7 @@
   <div id="cash-closed" class="card narrow" hidden><h2>No hay caja abierta</h2><p class="note">Abra la caja desde la pantalla Vender.</p></div>
   <div class="cash" id="cash">
     <div class="card">
-      <h2>Cuadre de la caja abierta</h2>
+      <h2>Cuadre de <span id="cash-name"></span></h2>
       <p class="note" id="cash-since"></p>
       <div class="sum" id="sum"></div>
       <label for="cont">Efectivo contado al cerrar (₡)</label>
@@ -112,38 +118,51 @@
 </section>
 
 <section class="view" id="v-reportes">
-  <div class="row head"><h2 id="rep-title">Caja abierta</h2><button id="rep-refresh" class="mini" style="flex:none">Actualizar</button></div>
+  <div class="row head"><h2 id="rep-title">Ventas de hoy</h2><span class="note" id="rep-sync"></span></div>
   <div class="kpis" id="kpis"></div>
   <div class="two">
     <div class="card"><h2 id="hh">Ventas por hora</h2><div class="hours" id="hours"></div></div>
-    <div class="card"><h2>Lo más vendido</h2><div id="topp"></div></div>
+    <div class="card"><h2>Lo más vendido hoy</h2><div id="topp"></div></div>
   </div>
   <div class="card" style="margin-top:24px">
-    <h2>Tiquetes</h2>
-    <div class="scroll"><table class="stack"><thead><tr><th>N.º</th><th>Hora</th><th>Detalle</th><th>Pago</th><th class="r">Total</th><th></th></tr></thead><tbody id="slist"></tbody></table></div>
+    <h2>Tiquetes de hoy</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Tiquete</th><th>Hora</th><th>Detalle</th><th>Pago</th><th class="r">Total</th><th></th></tr></thead><tbody id="slist"></tbody></table></div>
   </div>
   <div class="card" style="margin-top:24px">
     <h2>Cierres anteriores</h2>
-    <div class="scroll"><table class="stack"><thead><tr><th>Cierre</th><th class="r">Ventas</th><th class="r">Tiquetes</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferencia</th></tr></thead><tbody id="clist"></tbody></table></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Cierre</th><th>Caja</th><th class="r">Ventas</th><th class="r">Tiquetes</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferencia</th></tr></thead><tbody id="clist"></tbody></table></div>
   </div>
 </section>
 
 <section class="view" id="v-ajustes">
   <div class="two">
-    <form class="card" id="bizf">
-      <h2>Negocio</h2>
-      <label for="bz-name">Nombre</label><input id="bz-name" required>
-      <button type="submit" style="margin-top:10px">Guardar nombre</button>
-      <p class="note" style="margin-top:16px">Sesión: <b id="me-email"></b></p>
-      <button type="button" id="logout">Cerrar sesión</button>
-    </form>
-    <form class="card" id="memf">
-      <h2>Cajeros</h2>
-      <p class="note">El cajero primero crea su cuenta en esta app; luego usted lo agrega con su correo.</p>
-      <div class="row"><div style="flex:3"><label for="mem-email">Correo del cajero</label><input id="mem-email" type="email" required></div><button class="pri" type="submit" style="flex:1;align-self:end">Agregar</button></div>
-      <p class="msg" id="mem-msg" role="alert"></p>
-      <div id="mlist"></div>
-    </form>
+    <div class="card">
+      <h2>Este aparato</h2>
+      <label for="dev-name">Nombre de esta caja</label>
+      <div class="row"><input id="dev-name" style="flex:3"><button id="dev-save" style="flex:1">Guardar</button></div>
+      <p class="note">Los tiquetes de esta caja empiezan con <b id="dev-code"></b>.</p>
+      <div class="sum" id="sync-info" style="margin-top:12px"></div>
+      <button class="pri wide" id="sync-now" style="margin-top:12px">Enviar ahora</button>
+      <div id="rej" style="margin-top:12px"></div>
+    </div>
+    <div>
+      <form class="card" id="bizf" data-owner>
+        <h2>Negocio</h2>
+        <label for="bz-name">Nombre</label><input id="bz-name" required>
+        <button type="submit" style="margin-top:10px">Guardar nombre</button>
+      </form>
+      <form class="card" id="memf" style="margin-top:16px" data-owner>
+        <h2>Cajeros</h2>
+        <p class="note">El cajero primero crea su cuenta en esta app; luego usted lo agrega con su correo. Necesita internet.</p>
+        <div class="row"><div style="flex:3"><label for="mem-email">Correo del cajero</label><input id="mem-email" type="email" required></div><button class="pri" type="submit" style="flex:1;align-self:end">Agregar</button></div>
+        <p class="msg" id="mem-msg" role="alert"></p>
+        <div id="mlist"></div>
+      </form>
+      <div class="card" style="margin-top:16px">
+        <p class="note">Sesión: <b id="me-email"></b></p>
+        <button type="button" id="logout">Cerrar sesión</button>
+      </div>
+    </div>
   </div>
 </section>
 </main>
@@ -161,7 +180,6 @@
     <div class="change" id="chg"><span>Vuelto</span><b class="num">₡0</b></div>
   </div>
   <p class="note" id="mnote"></p>
-  <p class="msg" id="pay-msg" role="alert"></p>
   <div class="row"><button id="dcancel">Volver</button><button class="pri" id="dok" style="flex:2">Confirmar venta</button></div>
 </dialog>
 

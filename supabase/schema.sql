@@ -1,7 +1,11 @@
 -- =====================================================================
--- Caja para sodas: base de datos para Supabase
+-- Caja para sodas: base de datos para Supabase (versión que funciona sin internet)
 -- Copie todo este archivo en Supabase > SQL Editor > New query > Run.
--- Se puede ejecutar una sola vez en un proyecto nuevo.
+-- Es para un proyecto nuevo y vacío.
+--
+-- Cómo funciona sin red: cada aparato guarda sus operaciones (abrir caja, ventas,
+-- anulaciones, gastos, cierres, ajustes) y las envía después con la función
+-- sincronizar(). Cada operación lleva un id único, así que reenviarla no la duplica.
 -- =====================================================================
 
 -- ---------- Tablas ----------
@@ -9,7 +13,6 @@
 create table public.negocios (
   id uuid primary key default gen_random_uuid(),
   nombre text not null check (length(trim(nombre)) > 0),
-  ultimo_tiquete integer not null default 0,
   creado timestamptz not null default now()
 );
 
@@ -36,10 +39,12 @@ create table public.productos (
 );
 create index on public.productos(negocio_id);
 
--- Un turno es una caja abierta: desde la apertura hasta el cierre.
+-- Un turno es una caja abierta en un aparato, desde la apertura hasta el cierre.
+-- Los ids los genera el aparato para poder trabajar sin red.
 create table public.turnos (
-  id bigint generated always as identity primary key,
+  id uuid primary key,
   negocio_id uuid not null references public.negocios(id) on delete cascade,
+  caja text not null default 'Caja',
   apertura numeric(12,2) not null default 0 check (apertura >= 0),
   abierto timestamptz not null default now(),
   abierto_por uuid references auth.users(id),
@@ -50,15 +55,15 @@ create table public.turnos (
   total_ventas numeric(12,2),
   num_ventas integer
 );
--- Solo puede haber una caja abierta por negocio.
-create unique index turnos_uno_abierto on public.turnos(negocio_id) where cerrado is null;
+create index on public.turnos(negocio_id, cerrado);
 
 create table public.ventas (
-  id bigint generated always as identity primary key,
+  id uuid primary key,
   negocio_id uuid not null references public.negocios(id) on delete cascade,
-  turno_id bigint not null references public.turnos(id),
-  numero integer not null,
+  turno_id uuid not null references public.turnos(id),
+  tiquete text not null,
   creado timestamptz not null default now(),
+  recibido timestamptz not null default now(),
   usuario uuid references auth.users(id),
   mesa text,
   metodo text not null check (metodo in ('Efectivo', 'SINPE Móvil', 'Tarjeta')),
@@ -73,25 +78,35 @@ create index on public.ventas(negocio_id, creado);
 
 create table public.venta_items (
   id bigint generated always as identity primary key,
-  venta_id bigint not null references public.ventas(id) on delete cascade,
+  venta_id uuid not null references public.ventas(id) on delete cascade,
   negocio_id uuid not null references public.negocios(id) on delete cascade,
   producto_id bigint references public.productos(id),
   nombre text not null,
   cantidad integer not null check (cantidad > 0),
-  precio numeric(12,2) not null
+  precio numeric(12,2) not null check (precio >= 0)
 );
 create index on public.venta_items(venta_id);
 
 create table public.gastos (
-  id bigint generated always as identity primary key,
+  id uuid primary key,
   negocio_id uuid not null references public.negocios(id) on delete cascade,
-  turno_id bigint not null references public.turnos(id),
+  turno_id uuid not null references public.turnos(id),
   detalle text not null check (length(trim(detalle)) > 0),
   monto numeric(12,2) not null check (monto > 0),
   creado timestamptz not null default now(),
-  usuario uuid references auth.users(id) default auth.uid()
+  usuario uuid references auth.users(id)
 );
 create index on public.gastos(turno_id);
+
+-- Registro de operaciones ya recibidas: evita aplicar dos veces la misma.
+create table public.ops_aplicadas (
+  id uuid primary key,
+  negocio_id uuid not null references public.negocios(id) on delete cascade,
+  usuario uuid references auth.users(id),
+  tipo text not null,
+  error text,
+  aplicada timestamptz not null default now()
+);
 
 -- ---------- Funciones de permiso ----------
 
@@ -107,57 +122,41 @@ $$;
 
 -- ---------- Seguridad por fila: cada negocio solo ve lo suyo ----------
 
-alter table public.negocios    enable row level security;
-alter table public.miembros    enable row level security;
-alter table public.productos   enable row level security;
-alter table public.turnos      enable row level security;
-alter table public.ventas      enable row level security;
-alter table public.venta_items enable row level security;
-alter table public.gastos      enable row level security;
+alter table public.negocios      enable row level security;
+alter table public.miembros      enable row level security;
+alter table public.productos     enable row level security;
+alter table public.turnos        enable row level security;
+alter table public.ventas        enable row level security;
+alter table public.venta_items   enable row level security;
+alter table public.gastos        enable row level security;
+alter table public.ops_aplicadas enable row level security;
 
 create policy negocios_ver on public.negocios for select to authenticated using (es_miembro(id));
 create policy negocios_editar on public.negocios for update to authenticated using (es_dueno(id)) with check (es_dueno(id));
-
 create policy miembros_ver on public.miembros for select to authenticated using (es_miembro(negocio_id));
-create policy miembros_quitar on public.miembros for delete to authenticated
-  using (es_dueno(negocio_id) and user_id <> auth.uid());
-
+create policy miembros_quitar on public.miembros for delete to authenticated using (es_dueno(negocio_id) and user_id <> auth.uid());
 create policy productos_ver on public.productos for select to authenticated using (es_miembro(negocio_id));
 create policy productos_crear on public.productos for insert to authenticated with check (es_dueno(negocio_id));
 create policy productos_editar on public.productos for update to authenticated using (es_dueno(negocio_id)) with check (es_dueno(negocio_id));
-
 create policy turnos_ver on public.turnos for select to authenticated using (es_miembro(negocio_id));
 create policy ventas_ver on public.ventas for select to authenticated using (es_miembro(negocio_id));
 create policy items_ver on public.venta_items for select to authenticated using (es_miembro(negocio_id));
-
 create policy gastos_ver on public.gastos for select to authenticated using (es_miembro(negocio_id));
-create policy gastos_crear on public.gastos for insert to authenticated with check (
-  es_miembro(negocio_id) and usuario = auth.uid()
-  and exists (select 1 from turnos t where t.id = turno_id and t.negocio_id = gastos.negocio_id and t.cerrado is null)
-);
-create policy gastos_borrar on public.gastos for delete to authenticated using (
-  es_miembro(negocio_id)
-  and exists (select 1 from turnos t where t.id = turno_id and t.cerrado is null)
-);
 
--- Las ventas, turnos y miembros solo cambian a través de las funciones de abajo,
--- que revisan permisos y mantienen el inventario correcto.
+-- Turnos, ventas y gastos solo cambian con sincronizar(), que revisa permisos.
 
--- ---------- Funciones del sistema ----------
+-- ---------- Alta de negocio y cajeros (requieren internet) ----------
 
--- Crea un negocio y deja al usuario actual como dueño.
 create function public.crear_negocio(p_nombre text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare v_id uuid;
 begin
   if auth.uid() is null then raise exception 'Debe iniciar sesión'; end if;
   insert into negocios(nombre) values (trim(p_nombre)) returning id into v_id;
-  insert into miembros(negocio_id, user_id, rol, email)
-    values (v_id, auth.uid(), 'dueno', auth.jwt() ->> 'email');
+  insert into miembros(negocio_id, user_id, rol, email) values (v_id, auth.uid(), 'dueno', auth.jwt() ->> 'email');
   return v_id;
 end $$;
 
--- El dueño agrega un cajero que ya creó su cuenta con ese correo.
 create function public.agregar_cajero(p_negocio uuid, p_email text) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_user uuid;
@@ -172,128 +171,147 @@ begin
     on conflict (negocio_id, user_id) do nothing;
 end $$;
 
--- El dueño suma o resta existencias (compras, mermas, conteo).
-create function public.ajustar_existencia(p_producto bigint, p_delta integer) returns integer
-language plpgsql security definer set search_path = public as $$
-declare v_neg uuid; v_nueva integer;
-begin
-  select negocio_id into v_neg from productos where id = p_producto;
-  if v_neg is null or not es_dueno(v_neg) then raise exception 'Sin permiso para ajustar este producto'; end if;
-  update productos set existencia = greatest(0, existencia + p_delta)
-    where id = p_producto returning existencia into v_nueva;
-  return v_nueva;
-end $$;
+-- ---------- Aplicar una operación hecha en un aparato ----------
 
-create function public.abrir_turno(p_negocio uuid, p_apertura numeric) returns bigint
-language plpgsql security definer set search_path = public as $$
-declare v_id bigint;
-begin
-  if not es_miembro(p_negocio) then raise exception 'Sin permiso'; end if;
-  if exists (select 1 from turnos where negocio_id = p_negocio and cerrado is null) then
-    raise exception 'La caja ya está abierta';
-  end if;
-  insert into turnos(negocio_id, apertura, abierto_por)
-    values (p_negocio, greatest(coalesce(p_apertura, 0), 0), auth.uid()) returning id into v_id;
-  return v_id;
-end $$;
-
--- Registra una venta completa: toma los precios de la base de datos,
--- rebaja el inventario y numera el tiquete. Si algo falla, no se guarda nada.
--- p_items: [{"producto_id": 1, "cantidad": 2}, ...]
-create function public.registrar_venta(p_negocio uuid, p_items jsonb, p_metodo text, p_pagado numeric, p_mesa text)
-returns jsonb
+create function public.aplicar_op(p_neg uuid, p_tipo text, d jsonb, p_dueno boolean) returns void
 language plpgsql security definer set search_path = public as $$
 declare
-  v_turno bigint; v_num integer; v_venta bigint; v_total numeric(12,2) := 0;
-  v_pagado numeric(12,2); r record; p record;
+  t record; v record; it jsonb; v_total numeric(12,2) := 0;
+  v_pid bigint; v_q integer; v_precio numeric(12,2); v_nombre text;
+  v_ef numeric; v_tot numeric; v_n integer; v_g numeric;
 begin
-  if not es_miembro(p_negocio) then raise exception 'Sin permiso'; end if;
-  if p_metodo not in ('Efectivo', 'SINPE Móvil', 'Tarjeta') then raise exception 'Método de pago no válido'; end if;
-  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
-    raise exception 'La venta no tiene productos';
-  end if;
-  select id into v_turno from turnos where negocio_id = p_negocio and cerrado is null;
-  if v_turno is null then raise exception 'La caja está cerrada. Ábrala antes de vender.'; end if;
+  case p_tipo
 
-  update negocios set ultimo_tiquete = ultimo_tiquete + 1 where id = p_negocio returning ultimo_tiquete into v_num;
-  insert into ventas(negocio_id, turno_id, numero, usuario, mesa, metodo)
-    values (p_negocio, v_turno, v_num, auth.uid(), p_mesa, p_metodo) returning id into v_venta;
+  when 'abrir_turno' then
+    insert into turnos(id, negocio_id, caja, apertura, abierto, abierto_por)
+      values ((d->>'id')::uuid, p_neg, coalesce(d->>'caja', 'Caja'),
+              greatest(coalesce((d->>'apertura')::numeric, 0), 0),
+              coalesce((d->>'abierto')::timestamptz, now()), auth.uid())
+      on conflict (id) do nothing;
 
-  for r in select (e ->> 'producto_id')::bigint as pid, (e ->> 'cantidad')::integer as q
-           from jsonb_array_elements(p_items) e loop
-    if r.q is null or r.q <= 0 then raise exception 'Cantidad no válida'; end if;
-    select id, nombre, precio, existencia into p from productos
-      where id = r.pid and negocio_id = p_negocio and activo for update;
+  when 'venta' then
+    if exists (select 1 from ventas where id = (d->>'id')::uuid) then return; end if;
+    select * into t from turnos where id = (d->>'turno_id')::uuid and negocio_id = p_neg;
+    if not found then raise exception 'La caja de esta venta no existe'; end if;
+    if (d->>'metodo') not in ('Efectivo', 'SINPE Móvil', 'Tarjeta') then raise exception 'Método de pago no válido'; end if;
+    insert into ventas(id, negocio_id, turno_id, tiquete, creado, usuario, mesa, metodo)
+      values ((d->>'id')::uuid, p_neg, t.id, d->>'tiquete', coalesce((d->>'creado')::timestamptz, now()),
+              auth.uid(), d->>'mesa', d->>'metodo');
+    for it in select * from jsonb_array_elements(d->'items') loop
+      v_pid := (it->>'producto_id')::bigint; v_q := (it->>'cantidad')::integer; v_precio := (it->>'precio')::numeric;
+      if v_q is null or v_q <= 0 or v_precio is null or v_precio < 0 then raise exception 'Línea de venta no válida'; end if;
+      select nombre into v_nombre from productos where id = v_pid and negocio_id = p_neg;
+      if not found then raise exception 'Producto no encontrado'; end if;
+      -- La venta ya ocurrió: se registra aunque el inventario en la nube diga que no había.
+      update productos set existencia = greatest(0, existencia - v_q) where id = v_pid;
+      insert into venta_items(venta_id, negocio_id, producto_id, nombre, cantidad, precio)
+        values ((d->>'id')::uuid, p_neg, v_pid, coalesce(it->>'nombre', v_nombre), v_q, v_precio);
+      v_total := v_total + v_q * v_precio;
+    end loop;
+    if v_total = 0 and jsonb_array_length(coalesce(d->'items', '[]'::jsonb)) = 0 then raise exception 'La venta no tiene productos'; end if;
+    update ventas set total = v_total, pagado = greatest(coalesce((d->>'pagado')::numeric, v_total), v_total)
+      where id = (d->>'id')::uuid;
+
+  when 'anular' then
+    select ve.*, tu.cerrado as turno_cerrado into v
+      from ventas ve join turnos tu on tu.id = ve.turno_id
+      where ve.id = (d->>'id')::uuid and ve.negocio_id = p_neg for update of ve;
+    if not found then raise exception 'Venta no encontrada'; end if;
+    if v.anulada then return; end if;
+    if v.turno_cerrado is not null and v.turno_cerrado < coalesce((d->>'ts')::timestamptz, now()) and not p_dueno then
+      raise exception 'Solo el dueño puede anular ventas de una caja ya cerrada';
+    end if;
+    update productos pr set existencia = pr.existencia + i.cantidad
+      from venta_items i where i.venta_id = v.id and pr.id = i.producto_id;
+    update ventas set anulada = true, anulada_por = auth.uid(), anulada_en = coalesce((d->>'ts')::timestamptz, now())
+      where id = v.id;
+    -- Si la caja ya estaba cerrada, se rehacen sus totales.
+    if v.turno_cerrado is not null then
+      update turnos tu set
+        total_ventas = (select coalesce(sum(total), 0) from ventas where turno_id = tu.id and not anulada),
+        num_ventas = (select count(*) from ventas where turno_id = tu.id and not anulada),
+        esperado = tu.apertura
+          + (select coalesce(sum(total), 0) from ventas where turno_id = tu.id and not anulada and metodo = 'Efectivo')
+          - (select coalesce(sum(monto), 0) from gastos where turno_id = tu.id)
+        where tu.id = v.turno_id;
+    end if;
+
+  when 'gasto' then
+    select * into t from turnos where id = (d->>'turno_id')::uuid and negocio_id = p_neg;
+    if not found then raise exception 'La caja de este gasto no existe'; end if;
+    insert into gastos(id, negocio_id, turno_id, detalle, monto, creado, usuario)
+      values ((d->>'id')::uuid, p_neg, t.id, d->>'detalle', (d->>'monto')::numeric,
+              coalesce((d->>'creado')::timestamptz, now()), auth.uid())
+      on conflict (id) do nothing;
+
+  when 'borrar_gasto' then
+    delete from gastos g using turnos tu
+      where g.id = (d->>'id')::uuid and g.negocio_id = p_neg and tu.id = g.turno_id and tu.cerrado is null;
+
+  when 'cerrar_turno' then
+    select * into t from turnos where id = (d->>'id')::uuid and negocio_id = p_neg for update;
+    if not found then raise exception 'Caja no encontrada'; end if;
+    if t.cerrado is not null then return; end if;
+    select coalesce(sum(total) filter (where metodo = 'Efectivo'), 0), coalesce(sum(total), 0), count(*)
+      into v_ef, v_tot, v_n from ventas where turno_id = t.id and not anulada;
+    select coalesce(sum(monto), 0) into v_g from gastos where turno_id = t.id;
+    update turnos set cerrado = coalesce((d->>'cerrado')::timestamptz, now()), cerrado_por = auth.uid(),
+      esperado = t.apertura + v_ef - v_g, contado = (d->>'contado')::numeric,
+      total_ventas = v_tot, num_ventas = v_n
+      where id = t.id;
+
+  when 'ajustar' then
+    if not p_dueno then raise exception 'Solo el dueño puede ajustar existencias'; end if;
+    update productos set existencia = greatest(0, existencia + (d->>'delta')::integer)
+      where id = (d->>'producto_id')::bigint and negocio_id = p_neg;
     if not found then raise exception 'Producto no encontrado'; end if;
-    if p.existencia < r.q then raise exception 'Solo quedan % de %', p.existencia, p.nombre; end if;
-    update productos set existencia = existencia - r.q where id = p.id;
-    insert into venta_items(venta_id, negocio_id, producto_id, nombre, cantidad, precio)
-      values (v_venta, p_negocio, p.id, p.nombre, r.q, p.precio);
-    v_total := v_total + r.q * p.precio;
+
+  else
+    raise exception 'Operación desconocida: %', p_tipo;
+  end case;
+end $$;
+
+-- Recibe las operaciones pendientes de un aparato, en orden.
+-- Devuelve por cada una si se aplicó o el motivo del rechazo.
+-- p_ops: [{"id": "<uuid>", "tipo": "venta", "datos": {...}}, ...]
+create function public.sincronizar(p_negocio uuid, p_ops jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare op jsonb; v_id uuid; v_err text; v_dueno boolean; v_prev record; v_res jsonb := '[]'::jsonb;
+begin
+  if not es_miembro(p_negocio) then raise exception 'Sin permiso para este negocio'; end if;
+  v_dueno := es_dueno(p_negocio);
+  for op in select * from jsonb_array_elements(coalesce(p_ops, '[]'::jsonb)) loop
+    v_id := (op->>'id')::uuid;
+    select * into v_prev from ops_aplicadas where id = v_id;
+    if found then
+      v_res := v_res || jsonb_build_object('id', v_id, 'ok', v_prev.error is null, 'error', v_prev.error);
+      continue;
+    end if;
+    v_err := null;
+    begin
+      perform aplicar_op(p_negocio, op->>'tipo', op->'datos', v_dueno);
+    exception when others then
+      v_err := sqlerrm;
+    end;
+    insert into ops_aplicadas(id, negocio_id, usuario, tipo, error)
+      values (v_id, p_negocio, auth.uid(), op->>'tipo', v_err) on conflict (id) do nothing;
+    v_res := v_res || jsonb_build_object('id', v_id, 'ok', v_err is null, 'error', v_err);
   end loop;
-
-  v_pagado := case when p_metodo = 'Efectivo' then coalesce(p_pagado, v_total) else v_total end;
-  if v_pagado < v_total then raise exception 'El pago es menor que el total'; end if;
-  update ventas set total = v_total, pagado = v_pagado where id = v_venta;
-
-  return jsonb_build_object('id', v_venta, 'numero', v_num, 'total', v_total, 'pagado', v_pagado);
+  return v_res;
 end $$;
 
--- Anula un tiquete y devuelve los productos al inventario.
--- Un cajero solo puede anular ventas de la caja abierta; el dueño, cualquiera.
-create function public.anular_venta(p_venta bigint) returns void
-language plpgsql security definer set search_path = public as $$
-declare v record;
-begin
-  select ve.*, t.cerrado as turno_cerrado into v
-    from ventas ve join turnos t on t.id = ve.turno_id where ve.id = p_venta for update of ve;
-  if not found or not es_miembro(v.negocio_id) then raise exception 'Venta no encontrada'; end if;
-  if v.anulada then raise exception 'Esa venta ya estaba anulada'; end if;
-  if v.turno_cerrado is not null and not es_dueno(v.negocio_id) then
-    raise exception 'Solo el dueño puede anular ventas de una caja ya cerrada';
-  end if;
-  update productos pr set existencia = pr.existencia + i.cantidad
-    from venta_items i where i.venta_id = p_venta and pr.id = i.producto_id;
-  update ventas set anulada = true, anulada_por = auth.uid(), anulada_en = now() where id = p_venta;
-end $$;
-
--- Cierra la caja: calcula el efectivo esperado y guarda lo contado.
-create function public.cerrar_turno(p_negocio uuid, p_contado numeric) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare t record; v_ef numeric; v_total numeric; v_n integer; v_g numeric; v_esp numeric;
-begin
-  if not es_miembro(p_negocio) then raise exception 'Sin permiso'; end if;
-  select * into t from turnos where negocio_id = p_negocio and cerrado is null for update;
-  if not found then raise exception 'No hay caja abierta'; end if;
-  select coalesce(sum(total) filter (where metodo = 'Efectivo'), 0), coalesce(sum(total), 0), count(*)
-    into v_ef, v_total, v_n from ventas where turno_id = t.id and not anulada;
-  select coalesce(sum(monto), 0) into v_g from gastos where turno_id = t.id;
-  v_esp := t.apertura + v_ef - v_g;
-  update turnos set cerrado = now(), cerrado_por = auth.uid(), esperado = v_esp,
-    contado = p_contado, total_ventas = v_total, num_ventas = v_n where id = t.id;
-  return jsonb_build_object('esperado', v_esp, 'contado', p_contado, 'total', v_total, 'ventas', v_n);
-end $$;
-
--- ---------- Acceso a tablas (las reglas de arriba limitan qué filas) ----------
+-- ---------- Permisos ----------
 
 revoke all on public.negocios, public.miembros, public.productos, public.turnos,
-  public.ventas, public.venta_items, public.gastos from anon;
+  public.ventas, public.venta_items, public.gastos, public.ops_aplicadas from anon, authenticated;
 grant select on public.negocios, public.miembros, public.productos, public.turnos,
   public.ventas, public.venta_items, public.gastos to authenticated;
 grant update (nombre) on public.negocios to authenticated;
 grant delete on public.miembros to authenticated;
 grant insert, update on public.productos to authenticated;
-grant insert, delete on public.gastos to authenticated;
 
--- ---------- Quién puede llamar las funciones ----------
-
-revoke execute on function public.crear_negocio(text), public.agregar_cajero(uuid, text),
-  public.ajustar_existencia(bigint, integer), public.abrir_turno(uuid, numeric),
-  public.registrar_venta(uuid, jsonb, text, numeric, text), public.anular_venta(bigint),
-  public.cerrar_turno(uuid, numeric), public.es_miembro(uuid), public.es_dueno(uuid)
-  from public, anon;
-grant execute on function public.crear_negocio(text), public.agregar_cajero(uuid, text),
-  public.ajustar_existencia(bigint, integer), public.abrir_turno(uuid, numeric),
-  public.registrar_venta(uuid, jsonb, text, numeric, text), public.anular_venta(bigint),
-  public.cerrar_turno(uuid, numeric), public.es_miembro(uuid), public.es_dueno(uuid)
-  to authenticated;
+revoke execute on function public.es_miembro(uuid), public.es_dueno(uuid), public.crear_negocio(text),
+  public.agregar_cajero(uuid, text), public.aplicar_op(uuid, text, jsonb, boolean),
+  public.sincronizar(uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.es_miembro(uuid), public.es_dueno(uuid), public.crear_negocio(text),
+  public.agregar_cajero(uuid, text), public.sincronizar(uuid, jsonb) to authenticated;
