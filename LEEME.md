@@ -57,13 +57,14 @@ SUPABASE_KEY: 'sb_publishable_xxxxxxxx',
 
 ### 3. Publicar la app
 
-La forma más simple es Netlify:
+**Ya está publicada en https://caja-para-sodas.netlify.app.**
 
-1. Cree una cuenta en https://app.netlify.com.
-2. En **Add new site > Deploy manually**, arrastre la carpeta `web`.
-3. Netlify le da una dirección como `https://caja-sodas.netlify.app`. Póngala también en Supabase (paso 1.3).
+- El código está en GitHub, en el repositorio privado `youngd420/caja-para-sodas`.
+- Netlify publica solo cada vez que se sube un cambio a la rama `main`. No hace falta hacer nada más: `netlify.toml` le indica que publique la carpeta `web`.
+- La dirección principal es pública. Las versiones de prueba (Deploy Previews) son privadas.
+- En Supabase, el **Site URL** es esa dirección, así que los correos de confirmación llevan ahí.
 
-Si sube este repositorio a GitHub, Netlify puede publicar solo cada vez que guarde cambios: en **Import from Git** elija el repositorio y ponga `web` como carpeta de publicación.
+Para publicar en otra cuenta de Netlify: **Import from Git**, elija el repositorio y Netlify toma la configuración de `netlify.toml`. Después ponga la nueva dirección en Supabase (paso 1.3).
 
 ## Dar de alta un negocio nuevo
 
