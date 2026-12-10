@@ -5,7 +5,7 @@
 // Si deja la URL vacía, la app abre en MODO DEMOSTRACIÓN con datos de ejemplo
 // guardados solo en este navegador. Sirve para enseñarla a clientes.
 window.SODA_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://glyanuzbudkoeyxvhxow.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_nruHwfA9wGSi6zPgHhpcgQ_ZkUiXIUe',
   NOMBRE_APP: 'Caja para sodas'
 };
