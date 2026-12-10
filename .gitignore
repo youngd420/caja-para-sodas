@@ -1,0 +1,11 @@
+# Archivos del sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.log
+
+# Nunca suba claves secretas de Supabase
+.env
+.env.*
+*.secret
