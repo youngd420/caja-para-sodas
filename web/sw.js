@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el aparato para que abra sin internet.
 // Cambie VERSION cada vez que publique cambios para que los aparatos se actualicen.
-const VERSION = 'caja-v3';
+const VERSION = 'caja-v4';
 const PROPIOS = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const EXTERNOS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
 

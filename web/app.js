@@ -45,14 +45,21 @@ async function act(btn, fn) {
 const needNet = () => { if (DEMO || online()) return false; toast('Esto necesita internet. Las ventas y la caja sí funcionan sin red.'); return true; };
 
 /* ---------- este aparato ---------- */
-let DEV = LS.get('caja:aparato');
+// La demostración lleva su propio contador de tiquetes, para no gastar números de la caja real.
+const DKEY = DEMO ? 'caja:aparato:demo' : 'caja:aparato';
+// Sube NUMERACION para que todos los aparatos vuelvan a empezar en 0001 (solo después de borrar
+// las ventas de la nube; si no, se repetirían números). 2 = limpieza de las pruebas, dic. 2026.
+const NUMERACION = 2;
+let DEV = LS.get(DKEY);
 if (!DEV) {
+  const base = LS.get('caja:aparato');
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const code = A[Math.floor(Math.random() * A.length)] + A[Math.floor(Math.random() * A.length)];
-  DEV = { code, n: 0, nombre: 'Caja ' + code };
-  LS.set('caja:aparato', DEV);
+  const code = base ? base.code : A[Math.floor(Math.random() * A.length)] + A[Math.floor(Math.random() * A.length)];
+  DEV = { code, n: 0, nombre: base ? base.nombre : 'Caja ' + code, v: NUMERACION };
+  LS.set(DKEY, DEV);
 }
-const saveDev = () => LS.set('caja:aparato', DEV);
+if (!DEMO && DEV.v !== NUMERACION) { DEV.n = 0; DEV.v = NUMERACION; LS.set(DKEY, DEV); }
+const saveDev = () => LS.set(DKEY, DEV);
 
 /* ---------- conexión ---------- */
 const sb = !DEMO && window.supabase ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY) : null;
