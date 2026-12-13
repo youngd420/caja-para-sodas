@@ -59,8 +59,8 @@ SUPABASE_KEY: 'sb_publishable_xxxxxxxx',
 
 **Ya está publicada en https://caja-para-sodas.netlify.app.**
 
-- El código está en GitHub, en el repositorio privado `youngd420/caja-para-sodas`.
-- Netlify publica solo cada vez que se sube un cambio a la rama `main`. No hace falta hacer nada más: `netlify.toml` le indica que publique la carpeta `web`.
+- El código está en GitHub, en el repositorio público `youngd420/caja-para-sodas`.
+- Las publicaciones automáticas están **detenidas** para no gastar créditos de Netlify: subir cambios a GitHub no cambia la app publicada. Para publicar una versión nueva, en Netlify vaya a **Project configuration > Build & deploy > Build settings > Configure**, elija **Active builds**, guarde y luego use **Deploys > Trigger deploy**. Después vuelva a dejarlo en **Stopped builds**. `netlify.toml` le indica que publique la carpeta `web`.
 - La dirección principal es pública. Las versiones de prueba (Deploy Previews) son privadas.
 - En Supabase, el **Site URL** es esa dirección, así que los correos de confirmación llevan ahí.
 
