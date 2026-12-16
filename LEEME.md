@@ -95,6 +95,6 @@ Estas reglas las aplica la base de datos, no solo la pantalla: un cajero no pued
 
 ## Pendiente para el plan Completo
 
-- **Factura electrónica ante Hacienda:** conectar `registrar_venta` con un proveedor de facturación autorizado.
+- **Factura electrónica ante Hacienda:** conectar el caso `'venta'` de `aplicar_op()` en `supabase/schema.sql` (las ventas llegan por `sincronizar()`) con un proveedor de facturación autorizado. Ojo: una venta hecha sin internet llega al servidor hasta que el aparato vuelve a conectarse.
 - **Impresora térmica:** hoy el botón Imprimir usa la impresora del sistema operativo. Para imprimir directo a una térmica de 58/80 mm hace falta configurarla como impresora de Windows o Android.
 - **Varias sucursales:** la base ya permite que un usuario pertenezca a varios negocios, pero la app abre el primero.
