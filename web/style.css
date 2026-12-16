@@ -49,7 +49,14 @@ main{padding:20px max(4vw,16px) 90px;max-width:1300px;margin:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .prod{text-align:left;padding:12px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;border:1.5px solid transparent;position:relative}
 .prod:hover{border-color:var(--yel)}
+.prod{padding:0 0 12px;overflow:hidden;border-radius:14px}
+.prod>img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:8px;background:var(--soft)}
+.prod>b,.prod>span{padding:0 12px}
+.prod:disabled>img{filter:grayscale(1);opacity:.5}
+.prod i{z-index:1;box-shadow:0 2px 6px #0004}
 .prod b{font-weight:600;line-height:1.25;padding-right:22px}
+#s-auth{background:linear-gradient(#2b1a1240,#2b1a12a6),url(img/portada.webp) center/cover no-repeat}
+#s-auth .card{box-shadow:0 20px 60px #0006}
 .prod .num{font-size:20px;font-weight:700;color:var(--red);white-space:nowrap}
 .prod .st{font-size:13px;color:var(--mute);font-weight:500}
 .prod .st.low{color:var(--red)}

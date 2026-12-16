@@ -5,6 +5,8 @@
 const CFG = window.SODA_CONFIG || {};
 const DEMO = !CFG.SUPABASE_URL || new URLSearchParams(location.search).has('demo');
 const CATS = ['Platos', 'Desayunos', 'Bocas', 'Bebidas', 'Postres', 'Otros'];
+/* Foto de cada categoría (web/img). Un producto sin categoría conocida usa la de "Otros". */
+const fotoCat = c => `img/${(CATS.includes(c) ? c : 'Otros').toLowerCase()}.webp`;
 
 /* ---------- utilidades ---------- */
 const $ = id => document.getElementById(id);
@@ -255,7 +257,7 @@ function renderGrid() {
   const list = S.productos.filter(p => (cat === 'Todos' || p.categoria === cat) && (!q || p.nombre.toLowerCase().includes(q)));
   $('grid').innerHTML = list.map(p => {
     const inC = cart.find(x => x.id === p.id), left = p.existencia - (inC ? inC.q : 0);
-    return `<button class="prod" data-id="${p.id}" ${left <= 0 ? 'disabled' : ''}>${inC ? `<i>${inC.q}</i>` : ''}<b>${esc(p.nombre)}</b><span><span class="num">${col(p.precio)}</span><br><span class="st ${p.existencia <= p.minimo ? 'low' : ''}">${left <= 0 ? 'Agotado' : left + ' disponibles'}</span></span></button>`;
+    return `<button class="prod" data-id="${p.id}" ${left <= 0 ? 'disabled' : ''}><img src="${fotoCat(p.categoria)}" alt="" loading="lazy">${inC ? `<i>${inC.q}</i>` : ''}<b>${esc(p.nombre)}</b><span><span class="num">${col(p.precio)}</span><br><span class="st ${p.existencia <= p.minimo ? 'low' : ''}">${left <= 0 ? 'Agotado' : left + ' disponibles'}</span></span></button>`;
   }).join('') || `<p class="empty">${S.productos.length ? 'No hay productos con ese nombre.' : 'Aún no hay productos. El dueño los agrega en Inventario (con internet).'}</p>`;
 }
 const cartTot = () => cart.reduce((a, x) => a + x.q * P(x.id).precio, 0);
