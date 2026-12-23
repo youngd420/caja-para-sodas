@@ -333,6 +333,16 @@ tr.void td:last-child{text-decoration:none}
 /* ---------- impresión del tiquete ---------- */
 #v-ajustes>.two{align-items:start}
 @media(max-width:600px){#inv td[data-l="Ajustar"]::before{content:none}#inv td .row{width:100%}#inv td .row .mini{padding:0 4px}}
+/* El plan gratuito de Netlify pone su etiqueta fija abajo a la derecha (64px de alto).
+   Se le deja espacio para que no tape Cobrar, Ver comanda ni los avisos. */
+body:has(#nl-badge-frame) .view:not(#v-vender){padding-bottom:88px}
+@media (min-width:821px){body:has(#nl-badge-frame) .mantel{padding-bottom:72px}}
+@media (max-width:820px){
+  body:has(#nl-badge-frame) .mantel{padding-bottom:30px}
+  body:has(#nl-badge-frame) #v-vender{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  body:has(#nl-badge-frame) .bar{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  body:has(#nl-badge-frame) .toast{bottom:calc(144px + env(safe-area-inset-bottom))}
+}
 @media print{
   body{height:auto!important;overflow:visible!important;display:block!important;background:#FFFFFF}
   body>*{display:none!important}
