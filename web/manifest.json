@@ -6,8 +6,8 @@
   "start_url": "./#vender",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#d93a24",
+  "background_color": "#EEF4F2",
+  "theme_color": "#0E5A63",
   "lang": "es-CR",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

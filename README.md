@@ -12,7 +12,7 @@ En muchas sodas la conexión se cae a media hora de almuerzo. Un sistema de caja
 
 ## Qué hace
 
-- **Vender:** comanda por mesa o para llevar, cobro en efectivo (con vuelto), SINPE Móvil o tarjeta, tiquete imprimible con IVA desglosado.
+- **Vender:** comanda por mesa o para llevar, cobro en efectivo (con vuelto), SINPE Móvil o tarjeta, tiquete imprimible con IVA desglosado, o sin IVA para negocios en Régimen Simplificado.
 - **Inventario:** existencias que bajan con cada venta, aviso de productos por reponer, ajustes de inventario.
 - **Caja:** apertura con fondo, gastos del turno y cierre con arqueo (esperado contra contado).
 - **Reportes:** ventas del día, hora más fuerte, productos más vendidos y cierres anteriores.
@@ -53,13 +53,13 @@ En muchas sodas la conexión se cae a media hora de almuerzo. Un sistema de caja
 | HTML, CSS y JavaScript sin frameworks | Interfaz, sin paso de compilación |
 | Supabase (Postgres, Auth, RLS, funciones plpgsql) | Base de datos, cuentas y reglas de acceso |
 | Service worker y manifest (PWA) | Funcionamiento sin red e instalación |
-| Netlify | Publicación automática con cada push a `main` |
+| Netlify | Publica la carpeta `web` desde `main` |
 
 ## Estructura
 
 ```
 web/              la app (index.html, app.js, style.css, sw.js, manifest.json, íconos)
-supabase/         schema.sql: tablas, políticas RLS y funciones
+supabase/         schema.sql: tablas, políticas RLS y funciones; restaurar.sql: recupera un respaldo
 netlify.toml      publicación de la carpeta web
 LEEME.md          guía de instalación y operación (en español)
 ```

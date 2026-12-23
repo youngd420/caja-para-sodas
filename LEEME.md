@@ -22,6 +22,7 @@ Cada negocio tiene su propia cuenta y sus datos quedan en la nube (Supabase). El
 | --- | --- |
 | `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y las funciones (vender, anular, cerrar caja). |
 | `web/index.html`, `web/style.css`, `web/app.js` | La app. No necesita compilarse. |
+| `supabase/restaurar.sql` | Recupera un respaldo descargado desde la app. |
 | `web/sw.js`, `web/manifest.json`, `web/icon.svg` | Hacen que la app abra sin internet y se pueda instalar. Al publicar cambios, suba el número de `VERSION` en `sw.js`. |
 | `web/config.js` | Dirección y clave pública de su proyecto de Supabase. |
 | `servidor-local.ps1` | Abre la app en `http://localhost:8080` para probarla en su computadora. |
@@ -98,3 +99,10 @@ Estas reglas las aplica la base de datos, no solo la pantalla: un cajero no pued
 - **Factura electrónica ante Hacienda:** conectar el caso `'venta'` de `aplicar_op()` en `supabase/schema.sql` (las ventas llegan por `sincronizar()`) con un proveedor de facturación autorizado. Ojo: una venta hecha sin internet llega al servidor hasta que el aparato vuelve a conectarse.
 - **Impresora térmica:** hoy el botón Imprimir usa la impresora del sistema operativo. Para imprimir directo a una térmica de 58/80 mm hace falta configurarla como impresora de Windows o Android.
 - **Varias sucursales:** la base ya permite que un usuario pertenezca a varios negocios, pero la app abre el primero.
+
+## Respaldo
+
+- El dueño descarga una copia completa en **Ajustes > Respaldo** (archivo `.json` con productos, turnos, ventas, gastos y cierres). Guárdela fuera del aparato, por ejemplo en Google Drive.
+- Es manual: el plan gratuito de Supabase no hace respaldos automáticos. La app avisa al cerrar la caja si pasaron más de 7 días.
+- El archivo tiene ventas y correos del personal: no lo suba a este repositorio, que es público.
+- Para recuperarla: siga las instrucciones al inicio de `supabase/restaurar.sql`. Solo agrega lo que falta; no borra nada.

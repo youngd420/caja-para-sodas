@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#d93a24">
+<meta name="theme-color" content="#0E5A63">
+<meta name="color-scheme" content="light dark">
 <title>Caja para sodas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -12,7 +13,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caja">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Sansita:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +22,7 @@
 
 <!-- Inicio de sesión (solo la primera vez, con internet) -->
 <section id="s-auth" class="screen center" hidden>
-  <form id="auth-form" class="card narrow">
+  <form id="auth-form" class="auth">
     <h1 id="app-name">Caja para sodas</h1>
     <p class="note">Entre con su correo. Solo se necesita internet la primera vez; después la caja funciona aunque se vaya la red.</p>
     <div class="seg"><button type="button" id="t-login" aria-pressed="true">Entrar</button><button type="button" id="t-signup" aria-pressed="false">Crear cuenta</button></div>
@@ -61,22 +63,26 @@
     <button class="pri wide" id="op-go" style="margin-top:12px">Abrir caja</button>
   </div>
   <div class="sell" id="sell">
-    <div>
-      <input id="q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto">
-      <div class="chips" id="chips"></div>
+    <div class="menu">
+      <div class="buscar">
+        <input id="q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto">
+        <div class="chips" id="chips"></div>
+      </div>
       <div class="grid" id="grid"></div>
     </div>
+    <div class="mantel">
     <aside class="ticket" id="ticket" aria-label="Comanda">
       <div class="thead"><h2>Comanda</h2><span id="tnum"></span></div>
       <select id="mesa" aria-label="Mesa o tipo de pedido"><option>Para llevar</option><option>Mesa 1</option><option>Mesa 2</option><option>Mesa 3</option><option>Mesa 4</option><option>Mesa 5</option><option>Barra</option><option>Express</option></select>
       <div class="lines" id="lines"></div>
       <div class="tot">
-        <div><span>Subtotal sin IVA</span><span id="sub"></span></div>
-        <div><span>IVA 13% incluido</span><span id="iva"></span></div>
+        <div id="fila-sub"><span>Subtotal sin IVA</span><span id="sub"></span></div>
+        <div id="fila-iva"><span>IVA 13% incluido</span><span id="iva"></span></div>
         <div class="big num" id="total">₡0</div>
         <div class="row"><button id="clear">Limpiar</button><button class="pri" id="pay" style="flex:2">Cobrar</button></div>
       </div>
     </aside>
+    </div>
   </div>
   <div class="bar" id="bar"><span><span id="bcount">0 artículos</span><br><b class="num" id="btotal">₡0</b></span><button class="pri" id="bgo">Ver comanda</button></div>
 </section>
@@ -91,7 +97,7 @@
     <div class="two">
       <div><label for="fn">Nombre</label><input id="fn" required placeholder="Ej. Chifrijo"></div>
       <div><label for="fc">Categoría</label><select id="fc"></select></div>
-      <div><label for="fp">Precio (₡, IVA incluido)</label><input id="fp" type="number" min="0" step="50" required></div>
+      <div><label for="fp" id="fp-l">Precio (₡, IVA incluido)</label><input id="fp" type="number" min="0" step="50" required></div>
       <div class="row"><div><label for="fs">Existencia</label><input id="fs" type="number" min="0" value="20"></div><div><label for="fm">Mínimo</label><input id="fm" type="number" min="0" value="5"></div></div>
     </div>
     <p class="msg" id="pf-msg" role="alert"></p>
@@ -121,7 +127,7 @@
 </section>
 
 <section class="view" id="v-reportes">
-  <div class="row head"><h2 id="rep-title">Ventas de hoy</h2><span class="note" id="rep-sync"></span></div>
+  <div class="row head"><h2 id="rep-title">Reporte del día</h2><span class="note" id="rep-sync"></span></div>
   <div class="kpis" id="kpis"></div>
   <div class="two">
     <div class="card"><h2 id="hh">Ventas por hora</h2><div class="hours" id="hours"></div></div>
@@ -152,7 +158,9 @@
       <form class="card" id="bizf" data-owner>
         <h2>Negocio</h2>
         <label for="bz-name">Nombre</label><input id="bz-name" required>
-        <button type="submit" style="margin-top:10px">Guardar nombre</button>
+        <label for="bz-iva" style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="checkbox" id="bz-iva" style="width:22px;height:22px;flex:none;margin:0"><span>Mostrar el IVA 13% en la comanda y el tiquete</span></label>
+        <p class="note">Quítelo si el negocio está en Régimen de Tributación Simplificada. Si tiene duda, consulte a su contador.</p>
+        <button type="submit" style="margin-top:10px">Guardar</button>
       </form>
       <form class="card" id="memf" style="margin-top:16px" data-owner>
         <h2>Cajeros</h2>
@@ -161,6 +169,12 @@
         <p class="msg" id="mem-msg" role="alert"></p>
         <div id="mlist"></div>
       </form>
+      <div class="card" style="margin-top:16px" data-owner>
+        <h2>Respaldo</h2>
+        <p class="note">Descarga una copia de todos los productos, ventas, gastos y cierres. Guárdela fuera de este aparato, por ejemplo en Google Drive. Necesita internet.</p>
+        <p class="note" id="bk-last"></p>
+        <button type="button" class="pri" id="bk-go" style="margin-top:10px">Descargar respaldo</button>
+      </div>
       <div class="card" style="margin-top:16px">
         <p class="note">Sesión: <b id="me-email"></b></p>
         <button type="button" id="logout">Cerrar sesión</button>
@@ -174,7 +188,7 @@
 <section id="s-load" class="screen center"><p class="note">Cargando…</p></section>
 
 <dialog id="dpay">
-  <h2>Cobrar <span class="num" id="dtot"></span></h2>
+  <h2><span>Cobrar</span> <span class="num" id="dtot"></span></h2>
   <div class="methods" id="methods"><button data-m="Efectivo">Efectivo</button><button data-m="SINPE Móvil">SINPE Móvil</button><button data-m="Tarjeta">Tarjeta</button></div>
   <div id="cashbox">
     <label for="paid">Paga con (₡)</label>

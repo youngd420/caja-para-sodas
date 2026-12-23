@@ -13,6 +13,7 @@
 create table public.negocios (
   id uuid primary key default gen_random_uuid(),
   nombre text not null check (length(trim(nombre)) > 0),
+  iva boolean not null default true, -- false: Régimen Simplificado, no se muestra el IVA
   creado timestamptz not null default now()
 );
 
@@ -306,7 +307,7 @@ revoke all on public.negocios, public.miembros, public.productos, public.turnos,
   public.ventas, public.venta_items, public.gastos, public.ops_aplicadas from anon, authenticated;
 grant select on public.negocios, public.miembros, public.productos, public.turnos,
   public.ventas, public.venta_items, public.gastos to authenticated;
-grant update (nombre) on public.negocios to authenticated;
+grant update (nombre, iva) on public.negocios to authenticated;
 grant delete on public.miembros to authenticated;
 grant insert, update on public.productos to authenticated;
 
