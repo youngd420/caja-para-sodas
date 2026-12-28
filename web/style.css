@@ -139,24 +139,19 @@ main{display:block}
 @media (prefers-reduced-motion:no-preference){.prod i.salta{animation:salta .3s cubic-bezier(.3,1.5,.5,1)}}
 
 /* foto entera al lado de sus platos; en pantallas anchas, dos categorías por fila */
+/* Todas las tarjetas miden lo mismo y la foto ocupa justo dos filas. */
 @container (min-width:620px){
-  .cat{display:grid;grid-template-columns:clamp(190px,24cqi,260px) minmax(0,1fr);gap:12px;margin:0 0 20px}
-  .cat-h{height:auto;min-height:236px}
-  .cat-g{margin-top:0;display:flex;flex-wrap:wrap}
-  .prod{flex:1 1 30%}
-  .cat-g:not(:has(:nth-child(4 of .prod))) .prod{flex-basis:40%}
+  .cat{--fila:124px;display:grid;grid-template-columns:clamp(190px,24cqi,260px) minmax(0,1fr);gap:12px;align-items:start;margin:0 0 20px}
+  .cat-h{height:calc(var(--fila)*2 + 8px)}
+  .cat-g{margin-top:0;grid-template-columns:repeat(auto-fill,minmax(max(128px,30%),1fr));grid-auto-rows:var(--fila)}
 }
 @container (min-width:1180px){
   .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px}
-  .cat{margin:0;grid-template-columns:clamp(200px,17cqi,300px) minmax(0,1fr)}
-  .prod{flex-basis:40%}
-  .cat:last-child:nth-child(odd){grid-column:1/-1}
-  .cat:last-child:nth-child(odd) .prod,.cat:last-child:nth-child(odd) .cat-g:not(:has(:nth-child(4 of .prod))) .prod{flex-basis:22%}
-  .cat-h{min-height:268px}
-  .cat:last-child:nth-child(odd) .cat-h{min-height:200px}
-  .prod b{font-size:18px}
+  .cat{--fila:142px;margin:0;grid-template-columns:clamp(170px,15cqi,300px) minmax(0,1fr)}
+  .prod b{-webkit-line-clamp:3}
   .prod .num{font-size:26px}
 }
+@container (min-width:1800px){.cat{--fila:132px}.prod b{-webkit-line-clamp:2;font-size:18px}}
 
 /* ---------- vender: mantel y comanda ---------- */
 .mantel{display:flex;flex-direction:column;background-color:var(--mantel);background-image:repeating-linear-gradient(0deg,var(--cuadro) 0 11px,#0000 11px 22px),repeating-linear-gradient(90deg,var(--cuadro) 0 11px,#0000 11px 22px)}
